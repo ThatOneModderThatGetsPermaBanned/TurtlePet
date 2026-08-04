@@ -1,15 +1,16 @@
-# TurtlePet - Improved Interactive Character
-# Fixed image display and right-click functionality
+# TurtlePet - WebP Support Version
+# Uses WebP images instead of PNG
 
 # Import required modules
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Net.Http
+Add-Type -AssemblyName System.Drawing.Imaging
 
 # Define constants
 $TEMP_FOLDER = "$env:LOCALAPPDATA\TurtlePetTemp"
-$TURTLE_IMAGE = "$TEMP_FOLDER\turtle.png"
-$CHATBOX_IMAGE = "$TEMP_FOLDER\chatbox.png"
+$TURTLE_IMAGE = "$TEMP_FOLDER\Turtle.webp"
+$CHATBOX_IMAGE = "$TEMP_FOLDER\TURTLE_CHATBOX.webp"
 
 # Create temp directory if it doesn't exist
 if (-not (Test-Path -Path $TEMP_FOLDER)) {
