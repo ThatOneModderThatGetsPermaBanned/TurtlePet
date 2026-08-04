@@ -1,9 +1,10 @@
-# TurtlePet - Interactive Character with Auto-Downloaded Images
-# Automatically downloads images to %APPDATA%\Local\TurtlePetTemp
+# TurtlePet - Improved Interactive Character
+# Fixed image display and right-click functionality
 
 # Import required modules
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Net.Http
 
 # Define constants
 $TEMP_FOLDER = "$env:LOCALAPPDATA\TurtlePetTemp"
@@ -18,11 +19,18 @@ if (-not (Test-Path -Path $TEMP_FOLDER)) {
 # Download images to temp folder
 function Download-Images {
     try {
+        # Create HTTP client for downloading
+        $client = New-Object System.Net.Http.HttpClient
+        
         # Download turtle image
-        Invoke-WebRequest -Uri "https://drive.google.com/file/d/1tyJv_sqqQYNP3_a4vA6TUMoSunX4sr31/view?usp=sharing" -OutFile $TURTLE_IMAGE
+        $turtleUrl = "https://drive.google.com/file/d/1tyJv_sqqQYNP3_a4vA6TUMoSunX4sr31/view?usp=sharing"
+        $turtleContent = $client.GetAsync($turtleUrl).Result.Content.ReadAsByteArrayAsync().Result
+        [IO.File]::WriteAllBytes($TURTLE_IMAGE, $turtleContent)
         
         # Download chatbox image
-        Invoke-WebRequest -Uri "https://drive.google.com/file/d/1kcTPkrW_l9Lk97VtOoqQjRyBZvQ3w97K/view?usp=sharing" -OutFile $CHATBOX_IMAGE
+        $chatboxUrl = "https://drive.google.com/file/d/1kcTPkrW_l9Lk97VtOoqQjRyBZvQ3w97K/view?usp=sharing"
+        $chatboxContent = $client.GetAsync($chatboxUrl).Result.Content.ReadAsByteArrayAsync().Result
+        [IO.File]::WriteAllBytes($CHATBOX_IMAGE, $chatboxContent)
         
         return $true
     } catch {
@@ -36,11 +44,12 @@ $form = New-Object System.Windows.Forms.Form
 $form.Text = "TurtlePet"
 $form.Size = New-Object System.Drawing.Size(400, 400)
 $form.StartPosition = "CenterScreen"
+$form.Icon = [System.Drawing.SystemIcons]::Information
 
 # Load turtle image
 $turtlePictureBox = New-Object System.Windows.Forms.PictureBox
 $turtlePictureBox.ImageLocation = $TURTLE_IMAGE
-$turtlePictureBox.SizeMode = "Zoom"
+$turtlePictureBox.SizeMode = "Normal"
 $turtlePictureBox.Dock = "Fill"
 $form.Controls.Add($turtlePictureBox)
 
@@ -56,6 +65,7 @@ $chatBoxTextArea.Multiline = $true
 $chatBoxTextArea.ScrollBars = "Vertical"
 $chatBoxTextArea.Dock = "Fill"
 $chatBoxTextArea.ReadOnly = $true
+$chatBoxTextArea.Font = New-Object System.Drawing.Font("Consolas", 10)
 $chatBoxPanel.Controls.Add($chatBoxTextArea)
 
 # Add input box for commands
@@ -156,6 +166,24 @@ function Stop-EvilMode {
     $evilTimer.Dispose()
     $chatBoxTextArea.AppendText("Evil mode removed.`n")
 }
+
+# Create context menu
+$contextMenu = New-Object System.Windows.Forms.ContextMenuStrip
+$emoteMenu = New-Object System.Windows.Forms.ToolStripMenuItem
+$emoteMenu.Text = "Emote"
+$emoteMenu.DropDownItems.Add("Wobble", $null, { Handle-EmoteCommand "/emote wobbly" }) | Out-Null
+$emoteMenu.DropDownItems.Add("Happy", $null, { Handle-EmoteCommand "/emote happy" }) | Out-Null
+$emoteMenu.DropDownItems.Add("Sad", $null, { Handle-EmoteCommand "/emote sad" }) | Out-Null
+$contextMenu.Items.Add($emoteMenu) | Out-Null
+
+$evilModeItem = New-Object System.Windows.Forms.ToolStripMenuItem
+$evilModeItem.Text = "Custom Commands"
+$evilModeItem.DropDownItems.Add("Trigger Evil Mode", $null, { Start-EvilMode }) | Out-Null
+$evilModeItem.DropDownItems.Add("Remove Evil Mode", $null, { Stop-EvilMode }) | Out-Null
+$contextMenu.Items.Add($evilModeItem) | Out-Null
+
+# Assign context menu to turtle
+$turtlePictureBox.ContextMenuStrip = $contextMenu
 
 # Main execution
 if (Download-Images) {
